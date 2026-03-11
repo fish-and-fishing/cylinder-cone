@@ -45,6 +45,8 @@
             margin-top: 15px; padding: 15px; background-color: #e8f4f8;
             border-radius: 4px; display: none; line-height: 1.6;
         }
+        .target-card { margin-bottom: 20px; }
+        .within-target { color: #27ae60; font-weight: bold; }
         .calc-steps { margin-top: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 0.95em; }
         .calc-steps div { margin-top: 6px; }
         .divider { border: none; border-top: 1px solid rgba(0,0,0,0.08); margin: 12px 0; }
@@ -54,6 +56,13 @@
 <body>
 
     <h1>几何图形计算系统</h1>
+
+    <div class="card target-card">
+        <h2>表面积目标</h2>
+        <label>目标表面积 (S目标):</label>
+        <input type="number" id="surface-target" min="0" step="any" placeholder="输入目标表面积">
+        <div class="note">* 当计算得到的表面积在目标值 ±5% 以内时，将高亮显示表面积</div>
+    </div>
 
     <div class="grid">
         <div class="card">
@@ -70,6 +79,7 @@
                 <strong>计算结果：</strong><br>
                 底面积: <span id="cyl-base-area"></span><br>
                 侧面积: <span id="cyl-lateral-area"></span><br>
+                表面积: <span id="cyl-surface-area"></span><br>
                 体积: <span id="cyl-volume" style="font-weight: bold; color: #9b59b6;"></span><br>
                 <hr class="divider">
                 <strong>计算过程：</strong>
@@ -92,6 +102,7 @@
                 <strong>计算结果：</strong><br>
                 底面积: <span id="cone-base-area"></span><br>
                 侧面积: <span id="cone-lateral-area"></span><br>
+                表面积: <span id="cone-surface-area"></span><br>
                 体积: <span id="cone-volume" style="font-weight: bold; color: #9b59b6;"></span><br>
                 <hr class="divider">
                 <strong>计算过程：</strong>
@@ -104,6 +115,27 @@
         function formatNumber(value) {
             if (!Number.isFinite(value)) return '';
             return value.toFixed(2);
+        }
+
+        function getSurfaceTarget() {
+            const targetRaw = parseFloat(document.getElementById('surface-target').value);
+            if (!Number.isFinite(targetRaw) || targetRaw <= 0) return null;
+            return targetRaw;
+        }
+
+        function setSurfaceAreaStyle(spanEl, surfaceAreaValue) {
+            const target = getSurfaceTarget();
+            if (target === null) {
+                spanEl.classList.remove('within-target');
+                return;
+            }
+
+            const within = Math.abs(surfaceAreaValue - target) / target <= 0.05;
+            if (within) {
+                spanEl.classList.add('within-target');
+            } else {
+                spanEl.classList.remove('within-target');
+            }
         }
 
         // 圆柱计算
@@ -119,16 +151,21 @@
             const r2 = Math.pow(r, 2);
             const baseArea = Math.PI * r2;
             const lateralArea = 2 * Math.PI * r * h;
+            const surfaceArea = 2 * baseArea + lateralArea;
             const volume = Math.PI * r2 * h;
 
             document.getElementById('cyl-base-area').innerText = formatNumber(baseArea);
             document.getElementById('cyl-lateral-area').innerText = formatNumber(lateralArea);
+            const cylSurfaceEl = document.getElementById('cyl-surface-area');
+            cylSurfaceEl.innerText = formatNumber(surfaceArea);
+            setSurfaceAreaStyle(cylSurfaceEl, surfaceArea);
             document.getElementById('cyl-volume').innerText = formatNumber(volume);
             document.getElementById('cyl-result').style.display = 'block';
 
             const cylSteps = [
                 `底面积 S底 = π·r² = π·(${r})² = π·${formatNumber(r2)} = ${formatNumber(baseArea)}`,
                 `侧面积 S侧 = 2·π·r·h = 2·π·${r}·${h} = ${formatNumber(lateralArea)}`,
+                `表面积 S表 = 2·π·r² + 2·π·r·h = 2·S底 + S侧 = 2·${formatNumber(baseArea)} + ${formatNumber(lateralArea)} = ${formatNumber(surfaceArea)}`,
                 `体积 V = S底·h = π·r²·h = π·${formatNumber(r2)}·${h} = ${formatNumber(volume)}`
             ];
             document.getElementById('cyl-steps').innerHTML = cylSteps.map((s) => `<div>${s}</div>`).join('');
@@ -155,10 +192,14 @@
             const h = Math.sqrt(h2);
             const baseArea = Math.PI * r2;
             const lateralArea = Math.PI * r * l;
+            const surfaceArea = baseArea + lateralArea;
             const volume = (1 / 3) * Math.PI * r2 * h;
 
             document.getElementById('cone-base-area').innerText = formatNumber(baseArea);
             document.getElementById('cone-lateral-area').innerText = formatNumber(lateralArea);
+            const coneSurfaceEl = document.getElementById('cone-surface-area');
+            coneSurfaceEl.innerText = formatNumber(surfaceArea);
+            setSurfaceAreaStyle(coneSurfaceEl, surfaceArea);
             document.getElementById('cone-volume').innerText = formatNumber(volume);
             document.getElementById('cone-result').style.display = 'block';
 
@@ -166,6 +207,7 @@
                 `高 h = √(l² - r²) = √((${l})² - (${r})²) = √(${formatNumber(l2)} - ${formatNumber(r2)}) = √(${formatNumber(h2)}) = ${formatNumber(h)}`,
                 `底面积 S底 = π·r² = π·(${r})² = π·${formatNumber(r2)} = ${formatNumber(baseArea)}`,
                 `侧面积 S侧 = π·r·l = π·${r}·${l} = ${formatNumber(lateralArea)}`,
+                `表面积 S表 = π·r² + π·r·l = S底 + S侧 = ${formatNumber(baseArea)} + ${formatNumber(lateralArea)} = ${formatNumber(surfaceArea)}`,
                 `体积 V = (1/3)·π·r²·h = (1/3)·π·${formatNumber(r2)}·${formatNumber(h)} = ${formatNumber(volume)}`
             ];
             document.getElementById('cone-steps').innerHTML = coneSteps.map((s) => `<div>${s}</div>`).join('');
